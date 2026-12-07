@@ -1,0 +1,30 @@
+## 1.1.0
+
+* Launch URL: a tap on the notification (not on an action button) opens `pushee.url` (iOS) /
+  `pushee_url` (Android) through the OS (Android `Intent.ACTION_VIEW`, iOS `UIApplication.open`):
+  `http(s)` in the browser or the app's universal / app link handler, other schemes as deep links.
+  Unsafe URLs (`javascript:`, `data:`, `file:`, unparsable ...) are logged and skipped. `clicked` is
+  reported as before.
+* New option `Pushee.init({ openLaunchUrl })` (default `true`) and new field
+  `notification.launchUrl` (`string | null`). Android no longer strips `pushee_url` from
+  `notification.data`.
+* Silent push: new field `notification.silent` (`boolean`). Silent pushes reach the received
+  listener with their data; on iOS the plugin now forwards
+  `application:didReceiveRemoteNotification:fetchCompletionHandler:` (needs the
+  `remote-notification` background mode for background delivery).
+* Android foreground notifications: large icon from `pushee_large_icon` (drawable name or https
+  URL), `setGroup` from `pushee_group`, and a group summary with `pushee_group_summary` once a
+  group has more than one notification.
+* New native action `openUrl` on both platforms.
+* Fix: Android shows nothing for a silent push (no `notification` block, `pushee_silent`) instead of
+  an empty notification.
+
+## 1.0.0
+
+* First release: `cordova-plugin-pushee` for iOS (APNs) and Android (FCM), with the
+  API of the React Native / Expo SDK (`init`, consent mode, `login` / `logout` with
+  identity verification, tags, custom events with attribution, delivery events,
+  listeners) and its queue, retry, 401 and 402 behaviour. The SDK always talks to
+  https://pushee.io.
+* Live Activity methods reject with `unsupported_platform`.
+* iOS `received` is reported in the foreground only (no Notification Service Extension).

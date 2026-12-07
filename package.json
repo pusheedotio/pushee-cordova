@@ -1,0 +1,57 @@
+{
+  "name": "cordova-plugin-pushee",
+  "version": "1.1.0",
+  "description": "Pushee push notifications for Cordova apps on iOS (APNs) and Android (FCM).",
+  "license": "MIT",
+  "author": "Pixel & Process UG (haftungsbeschränkt)",
+  "homepage": "https://pushee.io/docs/quickstart-cordova",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pusheedotio/pushee-cordova.git"
+  },
+  "bugs": {
+    "url": "https://github.com/pusheedotio/pushee-cordova/issues"
+  },
+  "type": "commonjs",
+  "main": "www/pushee.js",
+  "types": "types/index.d.ts",
+  "files": [
+    "www",
+    "src",
+    "types",
+    "plugin.xml",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "cordova": {
+    "id": "cordova-plugin-pushee",
+    "platforms": [
+      "ios",
+      "android"
+    ]
+  },
+  "engines": {
+    "cordovaDependencies": {
+      "1.0.0": {
+        "cordova": ">=12.0.0",
+        "cordova-ios": ">=7.0.0",
+        "cordova-android": ">=12.0.0"
+      }
+    }
+  },
+  "keywords": [
+    "ecosystem:cordova",
+    "cordova-ios",
+    "cordova-android",
+    "pushee",
+    "push",
+    "notifications",
+    "apns",
+    "fcm"
+  ],
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "lint": "node ../../node_modules/typescript/bin/tsc --noEmit --strict --lib es2020,dom --types node tests/types-usage.ts"
+  }
+}

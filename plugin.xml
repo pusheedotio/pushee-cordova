@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugin xmlns="http://apache.org/cordova/ns/plugins/1.0"
+        xmlns:android="http://schemas.android.com/apk/res/android"
+        id="cordova-plugin-pushee"
+        version="1.1.0">
+  <name>Pushee</name>
+  <description>Pushee push notifications for Cordova apps on iOS (APNs) and Android (FCM).</description>
+  <license>SEE LICENSE IN LICENSE</license>
+  <keywords>pushee,push,notifications,apns,fcm</keywords>
+
+  <engines>
+    <engine name="cordova" version=">=12.0.0" />
+    <engine name="cordova-ios" version=">=7.0.0" />
+    <engine name="cordova-android" version=">=12.0.0" />
+  </engines>
+
+  <!--
+    One js-module per www file. Module ids are "cordova-plugin-pushee.<name>", so the relative
+    require('./client') inside a module resolves to "cordova-plugin-pushee.client". Only the entry
+    module is put on window.
+  -->
+  <js-module src="www/pushee.js" name="pushee">
+    <clobbers target="Pushee" />
+    <clobbers target="cordova.plugins.Pushee" />
+  </js-module>
+  <js-module src="www/backoff.js" name="backoff" />
+  <js-module src="www/client.js" name="client" />
+  <js-module src="www/errors.js" name="errors" />
+  <js-module src="www/events.js" name="events" />
+  <js-module src="www/http.js" name="http" />
+  <js-module src="www/liveActivities.js" name="liveActivities" />
+  <js-module src="www/log.js" name="log" />
+  <js-module src="www/native.js" name="native" />
+  <js-module src="www/payload.js" name="payload" />
+  <js-module src="www/registration.js" name="registration" />
+  <js-module src="www/storage.js" name="storage" />
+  <js-module src="www/tags.js" name="tags" />
+  <js-module src="www/version.js" name="version" />
+
+  <platform name="ios">
+    <config-file target="config.xml" parent="/*">
+      <feature name="Pushee">
+        <param name="ios-package" value="PusheePlugin" />
+        <param name="onload" value="true" />
+      </feature>
+    </config-file>
+
+    <!-- Push Notifications capability: development for Debug builds, production for Release. -->
+    <config-file target="*-Debug.plist" parent="aps-environment">
+      <string>development</string>
+    </config-file>
+    <config-file target="*-Release.plist" parent="aps-environment">
+      <string>production</string>
+    </config-file>
+
+    <source-file src="src/ios/PusheePlugin.swift" />
+    <source-file src="src/ios/PusheeNotificationHub.swift" />
+    <source-file src="src/ios/PusheeDevice.swift" />
+    <source-file src="src/ios/CDVAppDelegate+Pushee.m" />
+
+    <framework src="UserNotifications.framework" />
+    <framework src="Security.framework" />
+  </platform>
+
+  <platform name="android">
+    <preference name="FIREBASE_MESSAGING_VERSION" default="26.0.1" />
+    <preference name="ANDROIDX_CORE_VERSION" default="1.13.1" />
+
+    <config-file target="config.xml" parent="/*">
+      <feature name="Pushee">
+        <param name="android-package" value="io.pushee.cordova.PusheePlugin" />
+        <param name="onload" value="true" />
+      </feature>
+      <preference name="GradlePluginKotlinEnabled" value="true" />
+      <preference name="GradlePluginGoogleServicesEnabled" value="true" />
+    </config-file>
+
+    <config-file target="AndroidManifest.xml" parent="/manifest">
+      <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    </config-file>
+
+    <config-file target="AndroidManifest.xml" parent="/manifest/application">
+      <service android:name="io.pushee.cordova.PusheeMessagingService" android:exported="false">
+        <intent-filter>
+          <action android:name="com.google.firebase.MESSAGING_EVENT" />
+        </intent-filter>
+      </service>
+      <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="pushee_default" />
+    </config-file>
+
+    <framework src="com.google.firebase:firebase-messaging:$FIREBASE_MESSAGING_VERSION" />
+    <framework src="androidx.core:core:$ANDROIDX_CORE_VERSION" />
+
+    <source-file src="src/android/PusheePlugin.kt" target-dir="app/src/main/kotlin/io/pushee/cordova" />
+    <source-file src="src/android/PusheeHub.kt" target-dir="app/src/main/kotlin/io/pushee/cordova" />
+    <source-file src="src/android/PusheeMessagingService.kt" target-dir="app/src/main/kotlin/io/pushee/cordova" />
+    <source-file src="src/android/PusheeSecureStore.kt" target-dir="app/src/main/kotlin/io/pushee/cordova" />
+  </platform>
+</plugin>
