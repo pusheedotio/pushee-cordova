@@ -1,5 +1,7 @@
 # cordova-plugin-pushee
 
+[![CI](https://github.com/pusheedotio/pushee-cordova/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/pusheedotio/pushee-cordova/actions/workflows/ci.yml)
+
 Pushee push notifications for Cordova apps on iOS (APNs) and Android (Firebase Cloud Messaging). The JavaScript API mirrors the [React Native / Expo SDK](https://pushee.io/docs/quickstart-expo). Docs: <https://pushee.io/docs/quickstart-cordova>.
 
 Requirements: Cordova CLI 12+, cordova-ios 7+, cordova-android 12+, a Pushee project with an iOS app (APNs key uploaded) and/or an Android app (FCM service account uploaded).

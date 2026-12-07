@@ -52,6 +52,10 @@
   ],
   "scripts": {
     "test": "node --test \"tests/*.test.js\"",
-    "lint": "node ../../node_modules/typescript/bin/tsc --noEmit --strict --lib es2020,dom --types node tests/types-usage.ts"
+    "lint": "tsc --noEmit --strict --lib es2020,dom --types node tests/types-usage.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^5.9.3"
   }
 }

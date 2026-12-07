@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        description: Git ref to test (the release workflow passes the tag)
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ inputs.ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  test:
+    name: JavaScript (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Install the type checker
+        run: npm install --no-save --no-package-lock --no-audit --no-fund typescript@^5.9.3 @types/node@^22
+      - name: Type definitions
+        run: npx tsc --noEmit --strict --lib es2020,dom --types node tests/types-usage.ts
+      - name: Test
+        run: npm test
+      - name: Package contents
+        if: matrix.node == 24
+        run: npm pack --dry-run
+
+  android:
+    name: Android app build (cordova-android)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
+          path: plugin
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+      - name: Create a Cordova app with the plugin
+        run: |
+          npm install -g cordova
+          cordova telemetry off
+          cordova create app io.pushee.ci PusheeCI
+          cd app
+          cordova platform add android --no-telemetry
+          cordova plugin add ../plugin --no-telemetry
+          # The plugin enables the Google Services Gradle plugin, which needs a Firebase config.
+          # A placeholder is enough to compile.
+          cat > platforms/android/app/google-services.json <<'JSON'
+          {
+            "project_info": { "project_number": "000000000000", "project_id": "pushee-ci", "storage_bucket": "pushee-ci.appspot.com" },
+            "client": [{
+              "client_info": { "mobilesdk_app_id": "1:000000000000:android:0000000000000000", "android_client_info": { "package_name": "io.pushee.ci" } },
+              "api_key": [{ "current_key": "AIzaSyA-placeholder-000000000000000000" }]
+            }],
+            "configuration_version": "1"
+          }
+          JSON
+      - name: Build
+        working-directory: app
+        run: cordova build android --debug --no-telemetry
+
+  ios:
+    name: iOS app build (cordova-ios)
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
+          path: plugin
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Create a Cordova app with the plugin
+        run: |
+          npm install -g cordova
+          cordova telemetry off
+          cordova create app io.pushee.ci PusheeCI
+          cd app
+          cordova platform add ios --no-telemetry
+          cordova plugin add ../plugin --no-telemetry
+      - name: Build for the simulator
+        working-directory: app
+        run: cordova build ios --emulator --debug --no-telemetry
