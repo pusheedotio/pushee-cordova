@@ -65,11 +65,10 @@ jobs:
       - name: Create a Cordova app with the plugin
         run: |
           npm install -g cordova
-          cordova telemetry off
           cordova create app io.pushee.ci PusheeCI
           cd app
-          cordova platform add android --no-telemetry
-          cordova plugin add ../plugin --no-telemetry
+          cordova platform add android
+          cordova plugin add ../plugin
           # The plugin enables the Google Services Gradle plugin, which needs a Firebase config.
           # A placeholder is enough to compile.
           cat > platforms/android/app/google-services.json <<'JSON'
@@ -84,7 +83,7 @@ jobs:
           JSON
       - name: Build
         working-directory: app
-        run: cordova build android --debug --no-telemetry
+        run: cordova build android --debug
 
   ios:
     name: iOS app build (cordova-ios)
@@ -101,11 +100,10 @@ jobs:
       - name: Create a Cordova app with the plugin
         run: |
           npm install -g cordova
-          cordova telemetry off
           cordova create app io.pushee.ci PusheeCI
           cd app
-          cordova platform add ios --no-telemetry
-          cordova plugin add ../plugin --no-telemetry
+          cordova platform add ios
+          cordova plugin add ../plugin
       - name: Build for the simulator
         working-directory: app
-        run: cordova build ios --emulator --debug --no-telemetry
+        run: cordova build ios --emulator --debug
