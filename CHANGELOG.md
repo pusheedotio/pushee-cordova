@@ -1,3 +1,9 @@
+## 1.2.1
+
+* In-app messages showed nothing under a Content-Security-Policy with `style-src 'self'` (the Cordova
+  template default): the SDK's `<style>` element was blocked. The styles now go in a constructed stylesheet
+  adopted by the shadow root, with the `<style>` element as fallback for old WebViews.
+
 ## 1.2.0
 
 * In-app messages: `Pushee.inAppMessages` (`addTrigger(s)`, `removeTrigger(s)`, `clearTriggers`,

@@ -90,6 +90,7 @@ class FakeNode {
   }
   attachShadow() {
     this.shadow = new FakeNode(this.doc, '#shadow');
+    this.shadow.adoptedStyleSheets = [];
     return this.shadow;
   }
   addEventListener(type, fn) {
@@ -353,6 +354,31 @@ describe('in-app texts and decoding', () => {
 // ----- flow ------------------------------------------------------------------------------------
 
 describe('in-app messages: session start, fetch and showing', () => {
+  it('styles the message with an adopted stylesheet, which a strict style-src CSP allows', async () => {
+    globalThis.CSSStyleSheet = class {
+      replaceSync(text) {
+        this.text = text;
+      }
+    };
+    try {
+      const r = iamRig({ beforeStart: levelFive });
+      await r.start();
+      const shadow = r.shadow();
+      expect(shadow.adoptedStyleSheets).toHaveLength(1);
+      expect(shadow.adoptedStyleSheets[0].text).toContain('.layer');
+      expect(shadow.findAll((n) => n.tagName === 'STYLE')).toHaveLength(0);
+    } finally {
+      delete globalThis.CSSStyleSheet;
+    }
+  });
+
+  it('falls back to a <style> element where the WebView has no constructable stylesheets', async () => {
+    const r = iamRig({ beforeStart: levelFive });
+    await r.start();
+    expect(r.shadow().adoptedStyleSheets).toHaveLength(0);
+    expect(r.shadow().findAll((n) => n.tagName === 'STYLE')).toHaveLength(1);
+  });
+
   it('fetches with the device language at session start and shows the contract message', async () => {
     const r = iamRig({ beforeStart: levelFive });
     await r.start();

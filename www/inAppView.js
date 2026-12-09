@@ -88,8 +88,17 @@ function renderInAppMessage(message, handlers, doc) {
   const host = document.createElement('div');
   host.setAttribute('data-pushee-in-app', message.id);
   const root = typeof host.attachShadow === 'function' ? host.attachShadow({ mode: 'open' }) : host;
-  const style = document.createElement('style');
-  style.textContent = CSS;
+  // A <style> element is inline CSS, which a CSP without 'unsafe-inline' in style-src (the Cordova
+  // default) refuses; a constructed stylesheet adopted by the shadow root is not. Old WebViews fall back.
+  let style = null;
+  if (root !== host && 'adoptedStyleSheets' in root && typeof globalThis.CSSStyleSheet === 'function') {
+    const sheet = new globalThis.CSSStyleSheet();
+    sheet.replaceSync(CSS);
+    root.adoptedStyleSheets = [sheet];
+  } else {
+    style = document.createElement('style');
+    style.textContent = CSS;
+  }
 
   const layer = el('div', `layer ${content.layout}`);
   [
@@ -190,7 +199,7 @@ function renderInAppMessage(message, handlers, doc) {
   const onBack = () => handlers.onDismiss();
 
   const previousFocus = document.activeElement || null;
-  root.appendChild(style);
+  if (style !== null) root.appendChild(style);
   root.appendChild(layer);
   document.body.appendChild(host);
   document.addEventListener('keydown', onKey, true);

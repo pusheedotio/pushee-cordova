@@ -50,7 +50,7 @@ Requirements: Cordova CLI 12+, cordova-ios 7+, cordova-android 12+, a Pushee pro
 
 4. **iOS: the Push Notifications capability.** The plugin adds `aps-environment` (`development` for Debug, `production` for Release) to the entitlements. Enable Push Notifications for the App ID in your Apple developer account and use a provisioning profile that includes it.
 
-5. **Allow the Pushee server in your Content-Security-Policy** (`connect-src https://pushee.io`). The SDK talks to Pushee with the WebView's `fetch`.
+5. **Allow the Pushee server in your Content-Security-Policy** (`connect-src https://pushee.io`). The SDK talks to Pushee with the WebView's `fetch`. In-app messages are styled with a constructed stylesheet, so `style-src` needs no `'unsafe-inline'` on WebViews with constructable stylesheets (Android System WebView 73+, iOS 16.4+); older WebViews fall back to a `<style>` element, which needs it.
 
 6. **Use a Pushee project without websites** (see [The WebView sends an Origin](#the-webview-sends-an-origin)).
 
