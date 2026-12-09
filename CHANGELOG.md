@@ -1,3 +1,7 @@
+## 1.1.1
+
+* iOS: builds with cordova-ios 8 (the plugin results are no longer declared optional; `CDVCommandDelegate.send` takes a non-optional result there). cordova-ios 7 keeps working.
+
 ## 1.1.0
 
 * Launch URL: a tap on the notification (not on an action button) opens `pushee.url` (iOS) /

@@ -28,12 +28,12 @@ class PusheePlugin: CDVPlugin {
     subscribeCallbackId = command.callbackId
     PusheeNotificationHub.shared.attach { [weak self] event, data in
       guard let self = self, let callbackId = self.subscribeCallbackId else { return }
-      let result: CDVPluginResult? = CDVPluginResult(status: .ok, messageAs: ["event": event, "data": data])
-      result?.setKeepCallbackAs(true)
+      let result: CDVPluginResult = CDVPluginResult(status: .ok, messageAs: ["event": event, "data": data])
+      result.setKeepCallbackAs(true)
       self.commandDelegate.send(result, callbackId: callbackId)
     }
-    let result: CDVPluginResult? = CDVPluginResult(status: .noResult)
-    result?.setKeepCallbackAs(true)
+    let result: CDVPluginResult = CDVPluginResult(status: .noResult)
+    result.setKeepCallbackAs(true)
     commandDelegate.send(result, callbackId: command.callbackId)
   }
 

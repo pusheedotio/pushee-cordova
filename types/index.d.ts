@@ -1,4 +1,4 @@
-// Type definitions for cordova-plugin-pushee 1.1.0. The API mirrors @pushee/react-native-expo.
+// Type definitions for cordova-plugin-pushee 1.1.1. The API mirrors @pushee/react-native-expo.
 
 declare namespace PusheeCordova {
   /** Log levels, from most to least verbose. `silent` turns the SDK's logging off. */
