@@ -1,4 +1,4 @@
-// Type definitions for cordova-plugin-pushee 1.1.1. The API mirrors @pushee/react-native-expo.
+// Type definitions for cordova-plugin-pushee 1.2.0. The API mirrors @pushee/react-native-expo.
 
 declare namespace PusheeCordova {
   /** Log levels, from most to least verbose. `silent` turns the SDK's logging off. */
@@ -46,6 +46,64 @@ declare namespace PusheeCordova {
      * Default `true`; pass `false` to handle `notification.launchUrl` yourself.
      */
     openLaunchUrl?: boolean;
+    /**
+     * In-app messages, rendered in the WebView's DOM. Default: on. `false` turns them off (the device
+     * never fetches the list); an object sets the accessible label of the × button (default `Close`).
+     */
+    inAppMessages?: false | { closeLabel?: string };
+  }
+
+  /** A local trigger value for `trigger` conditions. */
+  type InAppTriggerValue = string | number | boolean;
+
+  /** What a button of an in-app message does. Every action also closes the message. */
+  type InAppAction =
+    | { type: 'dismiss' }
+    /** An `http(s)` URL, opened outside the app (the system browser). */
+    | { type: 'open_url'; url: string }
+    /** Handled by `setDeepLinkHandler`, else `window.handleOpenURL`, else (http(s) only) the OS. */
+    | { type: 'deep_link'; url: string }
+    | { type: 'request_push_permission' }
+    | { type: 'set_tag'; key: string; value: string | number | boolean | null }
+    /** Reported locally as an `event` trigger (nothing is sent). */
+    | { type: 'track_event'; name: string };
+
+  interface InAppClickEvent {
+    messageId: string;
+    buttonId: string;
+    action: InAppAction;
+  }
+
+  interface InAppDismissEvent {
+    messageId: string;
+  }
+
+  /**
+   * In-app messages: fetched at session start (the app's first foreground, or again after 30 minutes
+   * in the background), evaluated on the device and shown in the WebView. Triggers and events are
+   * local only; nothing is sent to the server except impressions, clicks and dismissals.
+   */
+  interface PusheeInAppMessages {
+    /** Sets a local trigger value (memory only, cleared when the app process ends) and evaluates. */
+    addTrigger(key: string, value: InAppTriggerValue): void;
+    /** Sets several triggers at once (one evaluation). */
+    addTriggers(triggers: Record<string, InAppTriggerValue>): void;
+    removeTrigger(key: string): void;
+    removeTriggers(keys: string[]): void;
+    clearTriggers(): void;
+    getTriggers(): Record<string, InAppTriggerValue>;
+    /** Reports an app event for `event` triggers. Local only. */
+    triggerEvent(name: string): void;
+    /** While paused nothing is shown (evaluations are skipped, not queued). A message on screen stays. */
+    pause(): void;
+    resume(): void;
+    isPaused(): boolean;
+    /** Called before the SDK performs the button's action. */
+    addClickListener(listener: (event: InAppClickEvent) => void): Subscription;
+    /** Called when a message is closed without a button (×, tap outside, back button, timer). */
+    addDismissListener(listener: (event: InAppDismissEvent) => void): Subscription;
+    /** Handle `deep_link` actions yourself (e.g. with your router); `null` restores the default. */
+    setDeepLinkHandler(handler: ((url: string) => void) | null): void;
   }
 
   interface PusheeAction {
@@ -148,6 +206,8 @@ declare namespace PusheeCordova {
     getSubscriberId(): string | null;
     /** Resolves when queued work that can run right now has finished. */
     flush(): Promise<void>;
+    /** In-app messages: triggers, events, pause / resume, listeners and the deep link handler. */
+    readonly inAppMessages: PusheeInAppMessages;
   }
 }
 

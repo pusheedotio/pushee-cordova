@@ -41,6 +41,27 @@ async function usage(): Promise<void> {
       void status;
     }
   }
+  await Pushee.init({ appKey: 'pk_live_...', inAppMessages: { closeLabel: 'Schließen' } });
+  await Pushee.init({ appKey: 'pk_live_...', inAppMessages: false });
+  Pushee.inAppMessages.addTrigger('level', 5);
+  Pushee.inAppMessages.addTriggers({ plan: 'free', cart_items: 3, beta: true });
+  Pushee.inAppMessages.removeTrigger('level');
+  Pushee.inAppMessages.removeTriggers(['plan']);
+  const triggers: Record<string, PusheeCordova.InAppTriggerValue> = Pushee.inAppMessages.getTriggers();
+  Pushee.inAppMessages.clearTriggers();
+  Pushee.inAppMessages.triggerEvent('checkout_done');
+  Pushee.inAppMessages.pause();
+  const paused: boolean = Pushee.inAppMessages.isPaused();
+  Pushee.inAppMessages.resume();
+  const click = Pushee.inAppMessages.addClickListener(({ messageId, buttonId, action }) => {
+    const url: string | null = action.type === 'open_url' || action.type === 'deep_link' ? action.url : null;
+    void [messageId, buttonId, url];
+  });
+  click.remove();
+  Pushee.inAppMessages.addDismissListener(({ messageId }) => void messageId).remove();
+  Pushee.inAppMessages.setDeepLinkHandler((url: string) => void url);
+  Pushee.inAppMessages.setDeepLinkHandler(null);
+  void [triggers, paused];
   const id: string | null = Pushee.getSubscriberId();
   await Pushee.logout({ removeTags: ['plan'] });
   await Pushee.flush();

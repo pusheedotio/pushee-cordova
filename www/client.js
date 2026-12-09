@@ -31,7 +31,8 @@ const MAX_UNDELIVERED = 20;
  * deps: { native, fetch, store, now?, random?, randomBytes?, randomUUID?, setTimer?, clearTimer?, logger? }
  *
  * Ops in the queue: { kind: 'identity', externalId, identityHash, hashRefreshed } | { kind: 'tags', tags }
- * | { kind: 'event', notification, type, action, createdAt } | { kind: 'custom', event, createdAt },
+ * | { kind: 'event', notification, type, action, createdAt } | { kind: 'custom', event, createdAt }
+ * | { kind: 'inapp_event', message, type, buttonId, createdAt },
  * each with resolve, reject and `reauthed` (re-registered once after a 401).
  */
 class PusheeClient {
@@ -88,6 +89,8 @@ class PusheeClient {
     this.undeliveredReceived = [];
     this.undeliveredOpened = [];
     this.nativeSubscriptions = [];
+    /** Called after every successful registration (the in-app messages controller waits for the first). */
+    this.registeredListeners = new Set();
   }
 
   // ---------------------------------------------------------------------------------------------
@@ -306,6 +309,77 @@ class PusheeClient {
 
   getSubscriberId() {
     return this.subscriberId;
+  }
+
+  /** The device's language tag as the native layer reported it at launch. */
+  getLanguage() {
+    return this.device !== null && typeof this.device.language === 'string' && this.device.language !== '' ? this.device.language : null;
+  }
+
+  /** `listener()` after every successful registration. Returns `{ remove }`. */
+  addRegisteredListener(listener) {
+    this.registeredListeners.add(listener);
+    return { remove: () => this.registeredListeners.delete(listener) };
+  }
+
+  /**
+   * `GET /sdk/devices/{id}/in-app-messages`, outside the queue: a failure means "use the cache", not
+   * "retry later". A 401 registers again (same token and secret) and retries once (contract,
+   * Recovering from 401). `If-None-Match` is sent only when the cached list belongs to this subscriber.
+   *
+   * Resolves with { kind: 'ok', body, etag, subscriberId } | { kind: 'not_modified', subscriberId }
+   * | { kind: 'unavailable', retryAfterSeconds, notRegistered? }.
+   */
+  async fetchInAppMessages(request) {
+    if (this.initPromise === null) return { kind: 'unavailable', retryAfterSeconds: null, notRegistered: true };
+    await this.initPromise.catch(() => undefined);
+    // No request at all without privacy consent; the controller keeps using its cache.
+    if (!this.allowed()) return { kind: 'unavailable', retryAfterSeconds: null };
+    for (let reauthed = false; ; reauthed = true) {
+      const subscriberId = this.subscriberId;
+      const credentials = this.credentials;
+      if (subscriberId === null || credentials === null) return { kind: 'unavailable', retryAfterSeconds: null, notRegistered: true };
+      const query = typeof request.language === 'string' && request.language !== '' ? `?language=${encodeURIComponent(request.language)}` : '';
+      const headers = {};
+      if (request.etag !== null && request.etag !== undefined && request.etagSubscriberId === subscriberId) headers['If-None-Match'] = request.etag;
+      const outcome = await this.call({
+        method: 'GET',
+        path: `/api/v1/sdk/devices/${encodeURIComponent(subscriberId)}/in-app-messages${query}`,
+        deviceSecret: credentials.deviceSecret,
+        headers,
+      });
+      switch (outcome.kind) {
+        case 'ok':
+          if (outcome.status === 304) return { kind: 'not_modified', subscriberId };
+          return { kind: 'ok', body: outcome.body, etag: outcome.etag === undefined ? null : outcome.etag, subscriberId };
+        case 'retry':
+          return { kind: 'unavailable', retryAfterSeconds: outcome.retryAfterSeconds };
+        case 'unauthenticated':
+          if (!reauthed && this.token !== null) {
+            this.log.warn('The server answered 401 to the in-app messages fetch; registering again and retrying once.');
+            this.requestRegistration();
+            await this.flush();
+            continue;
+          }
+          this.log.error('The server answered 401 to the in-app messages fetch; using the cached list.');
+          return { kind: 'unavailable', retryAfterSeconds: null };
+        default:
+          this.log.error(`The in-app messages fetch failed with ${outcome.kind === 'fail' ? outcome.status : 402}; using the cached list.`);
+          return { kind: 'unavailable', retryAfterSeconds: null };
+      }
+    }
+  }
+
+  /** Queues an in-app message event (impression, click with `button_id`, dismiss). Never throws. */
+  trackInAppEvent(messageId, type, buttonId) {
+    if (this.initPromise === null) return;
+    if (!this.allowed()) {
+      // Dropped, not kept, like notification events.
+      this.log.debug(`No privacy consent; dropping an in-app ${type} event.`);
+      return;
+    }
+    const op = { kind: 'inapp_event', message: messageId, type, buttonId: type === 'click' && typeof buttonId === 'string' ? buttonId : null };
+    void this.enqueueDelivery(op).catch(() => undefined);
   }
 
   /** Resolves when the queue has nothing left to do right now (tests, and apps that want to wait). */
@@ -566,14 +640,19 @@ class PusheeClient {
   }
 
   enqueueEvent(notification, type, action) {
+    return this.enqueueDelivery({ kind: 'event', notification, type, action });
+  }
+
+  /** Delivery and in-app message events share the cap of MAX_QUEUED_EVENTS and the one-hour TTL. */
+  enqueueDelivery(event) {
     return new Promise((resolve, reject) => {
-      const events = this.queue.filter((op) => op.kind === 'event');
+      const events = this.queue.filter((op) => op.kind === 'event' || op.kind === 'inapp_event');
       if (events.length >= MAX_QUEUED_EVENTS) {
         const oldest = events[0];
         this.queue.splice(this.queue.indexOf(oldest), 1);
         oldest.reject(new PusheeError('request_failed', 'Event dropped: too many queued events.'));
       }
-      this.queue.push({ kind: 'event', notification, type, action, createdAt: this.now(), resolve, reject, reauthed: false });
+      this.queue.push(Object.assign({}, event, { createdAt: this.now(), resolve, reject, reauthed: false }));
       void this.pump();
     });
   }
@@ -663,7 +742,7 @@ class PusheeClient {
         return; // waiting for a token or a registration retry
       }
 
-      if (op.kind === 'event' && this.now() - op.createdAt > EVENT_TTL_MS) {
+      if ((op.kind === 'event' || op.kind === 'inapp_event') && this.now() - op.createdAt > EVENT_TTL_MS) {
         this.queue.shift();
         op.reject(new PusheeError('request_failed', 'Event dropped: it waited longer than an hour.'));
         continue;
@@ -764,6 +843,16 @@ class PusheeClient {
       }
       case 'tags':
         return { method: 'PUT', path: `/api/v1/sdk/devices/${id}/tags`, body: { tags: op.tags }, deviceSecret: credentials.deviceSecret };
+      case 'inapp_event': {
+        const body = { type: op.type };
+        if (op.buttonId !== null) body.button_id = op.buttonId;
+        return {
+          method: 'POST',
+          path: `/api/v1/sdk/devices/${id}/in-app-messages/${encodeURIComponent(op.message)}/events`,
+          body,
+          deviceSecret: credentials.deviceSecret,
+        };
+      }
       default: {
         const body = { subscriber: subscriberId, notification: op.notification, type: op.type };
         if (op.action !== null) body.action = op.action;
@@ -925,6 +1014,13 @@ class PusheeClient {
             .catch(() => undefined);
         }
         await this.refreshIdentityIfNeeded(parsed.identity);
+        Array.from(this.registeredListeners).forEach((listener) => {
+          try {
+            listener();
+          } catch (e) {
+            this.log.error('A registration listener threw an error.');
+          }
+        });
         return true;
       }
 

@@ -6,7 +6,7 @@ const REQUEST_TIMEOUT_MS = 15000;
 
 /**
  * Outcomes, following the contract's retry rules:
- * { kind: 'ok', status, body } | { kind: 'retry', status, retryAfterSeconds } | { kind: 'unauthenticated' }
+ * { kind: 'ok', status, body, etag? } (2xx, and 304 Not Modified with a null body) | { kind: 'retry', status, retryAfterSeconds } | { kind: 'unauthenticated' }
  * | { kind: 'limit', code } | { kind: 'fail', status, fields }
  */
 
@@ -31,7 +31,7 @@ function parseJson(text) {
 
 /** Maps a status code to the contract's retry table. */
 function classify(status, body, retryAfter) {
-  if (status >= 200 && status < 300) return { kind: 'ok', status, body };
+  if ((status >= 200 && status < 300) || status === 304) return { kind: 'ok', status, body: status === 304 ? null : body };
   if (status === 429) return { kind: 'retry', status, retryAfterSeconds: parseRetryAfter(retryAfter) };
   if (status >= 500) return { kind: 'retry', status, retryAfterSeconds: null };
   if (status === 401) return { kind: 'unauthenticated' };
@@ -46,7 +46,8 @@ function classify(status, body, retryAfter) {
 
 /**
  * @param {Function} fetchFn `fetch`-compatible: (url, { method, headers, body, signal }) => Promise<Response-like>
- * @param {{ method: string, path: string, body?: unknown, deviceSecret?: string }} request
+ * @param {{ method: string, path: string, body?: unknown, deviceSecret?: string, headers?: Object<string, string> }} request
+ *   `headers`: extra headers, e.g. `If-None-Match` on the in-app messages list.
  */
 const API_HOST = 'https://pushee.io';
 
@@ -57,12 +58,14 @@ async function send(fetchFn, appKey, request, timeoutMs) {
   try {
     const response = await fetchFn(API_HOST + request.path, {
       method: request.method,
-      headers: sdkHeaders(appKey, request.deviceSecret),
+      headers: Object.assign(sdkHeaders(appKey, request.deviceSecret), request.headers || {}),
       body: request.body === undefined ? undefined : JSON.stringify(request.body),
       signal: controller !== null ? controller.signal : undefined,
     });
     const text = await response.text();
-    return classify(response.status, parseJson(text), response.headers.get('Retry-After'));
+    const outcome = classify(response.status, parseJson(text), response.headers.get('Retry-After'));
+    if (outcome.kind === 'ok') outcome.etag = response.headers.get('ETag');
+    return outcome;
   } catch (e) {
     // Network error, timeout, TLS failure: retried with backoff. The error itself is not logged:
     // platform messages can contain the URL and headers.

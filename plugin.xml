@@ -2,7 +2,7 @@
 <plugin xmlns="http://apache.org/cordova/ns/plugins/1.0"
         xmlns:android="http://schemas.android.com/apk/res/android"
         id="cordova-plugin-pushee"
-        version="1.1.1">
+        version="1.2.0">
   <name>Pushee</name>
   <description>Pushee push notifications for Cordova apps on iOS (APNs) and Android (FCM).</description>
   <license>SEE LICENSE IN LICENSE</license>
@@ -28,6 +28,9 @@
   <js-module src="www/errors.js" name="errors" />
   <js-module src="www/events.js" name="events" />
   <js-module src="www/http.js" name="http" />
+  <js-module src="www/inAppMessages.js" name="inAppMessages" />
+  <js-module src="www/inAppModel.js" name="inAppModel" />
+  <js-module src="www/inAppView.js" name="inAppView" />
   <js-module src="www/liveActivities.js" name="liveActivities" />
   <js-module src="www/log.js" name="log" />
   <js-module src="www/native.js" name="native" />

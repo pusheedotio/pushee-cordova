@@ -1,6 +1,14 @@
-## Unreleased
+## 1.2.0
 
-- Android: when the app has no launcher activity, the notification tap intent is limited to the app's own package instead of being an implicit intent.
+* In-app messages: `Pushee.inAppMessages` (`addTrigger(s)`, `removeTrigger(s)`, `clearTriggers`,
+  `getTriggers`, `triggerEvent`, `pause` / `resume` / `isPaused`, `addClickListener`,
+  `addDismissListener`, `setDeepLinkHandler`). Fetched at session start (Cordova `resume` after 30
+  minutes in the background, or the first foreground) with `If-None-Match`, cached in secure storage,
+  evaluated on the device (triggers, schedule, frequency, priority) and rendered in the WebView's DOM
+  (shadow root, five layouts, light / dark colors, text-only insertion, https images). Impressions,
+  clicks and dismissals go through the event queue. New option `init({ inAppMessages })` (`false`
+  turns them off, `{ closeLabel }`). The logic is ported from the Web SDK.
+* Android: when the app has no launcher activity, the notification tap intent is limited to the app's own package instead of being an implicit intent.
 
 ## 1.1.1
 

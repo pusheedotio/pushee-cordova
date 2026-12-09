@@ -101,7 +101,7 @@ The plugin ships **no Notification Service Extension**: on iOS, `received` is re
 
 | Call | |
 | --- | --- |
-| `Pushee.init({ appKey, appIdentifier?, identityHashProvider?, requestPermissionOnInit?, logLevel?, consentRequired?, openLaunchUrl? })` | Once per launch, after `deviceready`. |
+| `Pushee.init({ appKey, appIdentifier?, identityHashProvider?, requestPermissionOnInit?, logLevel?, consentRequired?, openLaunchUrl?, inAppMessages? })` | Once per launch, after `deviceready`. `inAppMessages: false` turns in-app messages off; `{ closeLabel }` labels the × button. |
 | `Pushee.setConsentGiven(given)` / `Pushee.isConsentGiven()` | Records the user's privacy consent (persisted, may be called before `init`). Only matters with `consentRequired: true`. |
 | `Pushee.requestPermission(): Promise<boolean>` | iOS alert/sound/badge; Android 13+ `POST_NOTIFICATIONS`. Registers again when the answer changed. |
 | `Pushee.login(externalId, { identityHash? })` | `PUT /sdk/devices/{id}/identity`. Resolves `{ id, externalId, identityVerified }`. |
@@ -114,6 +114,7 @@ The plugin ships **no Notification Service Extension**: on iOS, `received` is re
 | `Pushee.addNotificationOpenedListener(fn)` | Taps and buttons, including the tap that launched the app (delivered to the first listener). `notification.launchUrl` is the launch URL or `null`. |
 | `Pushee.getSubscriberId()` | `null` until registered. Safe to send to your backend. |
 | `Pushee.flush()` | Resolves when queued work that can run now is done. |
+| `Pushee.inAppMessages.*` | In-app messages: triggers, events, pause / resume, listeners, deep link handler (see [In-app messages](#in-app-messages)). |
 
 Errors are `Pushee.PusheeError` with `code` (`not_initialized`, `invalid_argument`, `invalid_tags`, `invalid_event`, `unauthenticated`, `subscriber_limit_reached`, `request_failed`, `storage_failed`, `unsupported_platform`), `status` and `fields` (422 field names).
 
@@ -150,6 +151,28 @@ await Pushee.login(String(user.id), { identityHash });
 
 When registration answers `identity.verified: false` for a signed-in user, the SDK identifies again once per launch with a hash from `identityHashProvider` (or the stored one). A 422 on `identity_hash` asks the provider once for a fresh hash (identity secret rotated).
 
+### In-app messages
+
+In-app messages ([docs](https://pushee.io/docs/in-app-messages)) are fetched, evaluated and rendered in the WebView itself: no native UI, nothing to set up. `Pushee.init()` starts them (`inAppMessages: false` turns them off).
+
+```js
+await Pushee.init({ appKey: 'pk_...', inAppMessages: { closeLabel: 'Close' } });
+
+Pushee.inAppMessages.addTrigger('level', 5);
+Pushee.inAppMessages.addTriggers({ plan: 'free', cart_items: 3 });
+Pushee.inAppMessages.triggerEvent('checkout_done');
+
+Pushee.inAppMessages.addClickListener(({ messageId, buttonId, action }) => {});
+Pushee.inAppMessages.addDismissListener(({ messageId }) => {});
+Pushee.inAppMessages.setDeepLinkHandler((url) => router.navigate(new URL(url).pathname));
+```
+
+Also: `removeTrigger(key)`, `removeTriggers(keys)`, `clearTriggers()`, `getTriggers()`, `pause()`, `resume()`, `isPaused()`. Listeners return `{ remove() }`.
+
+- **Sessions** follow Cordova's `pause` / `resume` events: a session starts on the first foreground of the process and again after 30 minutes in the background. The list is fetched at session start (at most once a minute, `If-None-Match` of the cached list, the device language) and cached in the same secure storage as the device secret, so messages show offline.
+- **Rendering:** plain DOM in a shadow root on top of the app (your CSS does not reach in), clear of the notch and home indicator (`env(safe-area-inset-*)`; use `viewport-fit=cover` for full-bleed). Colors follow `prefers-color-scheme`. Texts go in as text only, images load only from `https` (allow your image host in `img-src` if you have a CSP), colors only as `#RRGGBB(AA)`. The ×, a tap outside a modal or card, Escape, Android's back button and `dismiss_after_seconds` (banners) close a message (`dismiss`).
+- **Actions:** `open_url` (http(s) only) opens outside the app through the plugin's native URL opening. `deep_link` goes to `setDeepLinkHandler`, else to `window.handleOpenURL` (the custom URL scheme convention, e.g. cordova-plugin-customurlscheme), else, for an http(s) URL, to the OS (your universal / app links or the browser); a custom-scheme deep link without a handler is not opened. `request_push_permission` calls `requestPermission()`, `set_tag` calls `setTags()`, `track_event` is an `event` trigger (local only). Impressions, clicks and dismissals go through the SDK's queue (retried, dropped after an hour).
+
 ### Live Activities
 
 Live Activities need ActivityKit types declared in Swift inside the app (and a widget extension), which a Cordova plugin cannot bridge. Every Live Activity method rejects with `unsupported_platform` on both platforms. Register Live Activity tokens from native code with the [Swift SDK](https://pushee.io/docs/quickstart-swift) if you need them.
@@ -174,6 +197,7 @@ The plugin calls Pushee with the WebView's `fetch`, and a WebView request carrie
 - Firebase behaviour (background messages shown by the system without `onMessageReceived`, intent extras of a tap), cordova-android's `onRequestPermissionsResult` / `PluginResult` null messages, and the timing of `UIApplicationDidFinishLaunchingNotification` relative to a cold-start tap are taken from the platform documentation, not tested.
 - Launch URL opening, the large icon download, group summaries and iOS background pushes were not run on a device.
 - The `FIREBASE_MESSAGING_VERSION` default is an example; check the current release.
+- In-app messages are unit-tested against a DOM stub; rendering, safe-area insets, focus and the back button were not run in a real WebView.
 
 ## Development
 
