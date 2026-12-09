@@ -185,7 +185,7 @@ class PusheeMessagingService : FirebaseMessagingService() {
             tag: String,
             index: Int,
         ): PendingIntent {
-            val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: Intent()
+            val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: Intent().setPackage(context.packageName)
             launch.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
             for ((key, value) in data) launch.putExtra(key, value)
             launch.putExtra(PusheeHub.EXTRA_OPENED, "1")

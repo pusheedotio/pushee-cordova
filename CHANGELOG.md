@@ -1,3 +1,7 @@
+## Unreleased
+
+- Android: when the app has no launcher activity, the notification tap intent is limited to the app's own package instead of being an implicit intent.
+
 ## 1.1.1
 
 * iOS: builds with cordova-ios 8 (the plugin results are no longer declared optional; `CDVCommandDelegate.send` takes a non-optional result there). cordova-ios 7 keeps working.

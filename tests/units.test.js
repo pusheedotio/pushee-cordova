@@ -122,7 +122,7 @@ describe('package', () => {
     const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
     const pluginXml = readFileSync(join(ROOT, 'plugin.xml'), 'utf8');
     expect(SDK_VERSION).toBe(pkg.version);
-    expect(pluginXml).toMatch(new RegExp(`<plugin[^>]*\\sversion="${SDK_VERSION.replace(/\./g, '\\.')}"`));
+    expect(pluginXml).toMatch(new RegExp(`<plugin[^>]*\\sversion="${SDK_VERSION.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`));
     expect(pluginXml).toMatch(new RegExp(`<plugin[^>]*\\sid="${pkg.cordova.id}"`));
     expect(SDK_VERSION).toMatch(/^[0-9A-Za-z.+_-]{1,32}$/);
   });
