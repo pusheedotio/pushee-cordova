@@ -1,6 +1,6 @@
 {
   "name": "cordova-plugin-pushee",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Pushee push notifications for Cordova apps on iOS (APNs) and Android (FCM).",
   "license": "MIT",
   "author": "Pixel & Process UG (haftungsbeschränkt)",
@@ -52,10 +52,10 @@
   ],
   "scripts": {
     "test": "node --test \"tests/*.test.js\"",
-    "lint": "tsc --noEmit --strict --lib es2020,dom --types node tests/types-usage.ts"
+    "lint": "tsc --ignoreConfig --noEmit --strict --lib es2020,dom --types node tests/types-usage.ts"
   },
   "devDependencies": {
-    "@types/node": "^22.20.7",
-    "typescript": "^5.9.3"
+    "@types/node": "^22.20.8",
+    "typescript": "^7.0.2"
   }
 }

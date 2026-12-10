@@ -2,7 +2,7 @@
 <plugin xmlns="http://apache.org/cordova/ns/plugins/1.0"
         xmlns:android="http://schemas.android.com/apk/res/android"
         id="cordova-plugin-pushee"
-        version="1.2.1">
+        version="1.2.2">
   <name>Pushee</name>
   <description>Pushee push notifications for Cordova apps on iOS (APNs) and Android (FCM).</description>
   <license>SEE LICENSE IN LICENSE</license>
@@ -66,7 +66,7 @@
   </platform>
 
   <platform name="android">
-    <preference name="FIREBASE_MESSAGING_VERSION" default="26.0.1" />
+    <preference name="FIREBASE_MESSAGING_VERSION" default="26.0.3" />
     <preference name="ANDROIDX_CORE_VERSION" default="1.13.1" />
 
     <config-file target="config.xml" parent="/*">

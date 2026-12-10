@@ -206,4 +206,4 @@ npm test       # node's built-in test runner, no npm install needed
 npm run lint   # type-checks types/index.d.ts (needs TypeScript)
 ```
 
-`tests/contract-examples.json` is the same copy of the contract's example blocks that the Expo SDK tests against; the maintainers keep it in sync with the API.
+`tests/contract-examples.json` (the contract's example blocks) and `tests/contract-rules.json` (retry rules, tag and event validation, payload parsing, launch URLs) are copies of the contract fixtures every Pushee SDK replays; the maintainers keep them in sync with the API.

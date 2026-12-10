@@ -1,3 +1,8 @@
+## 1.2.2
+
+* Android: the default `FIREBASE_MESSAGING_VERSION` is 26.0.3 (was 26.0.1); apps can still set their own.
+* The type definitions are checked with TypeScript 7.
+
 ## 1.2.1
 
 * In-app messages showed nothing under a Content-Security-Policy with `style-src 'self'` (the Cordova

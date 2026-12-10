@@ -153,8 +153,8 @@ describe('package', () => {
 
 describe('contract fixture', () => {
   // tests/contract-examples.json is the same copy of the example blocks of docs/sdk-contract.md that
-  // the Expo SDK tests against. Inside the monorepo this fails when the copy is stale. Refresh it
-  // with: UPDATE_CONTRACT_FIXTURES=1 npm test
+  // every client SDK tests against (canonical: sdks/contract/fixtures). Inside the monorepo this
+  // fails when the copy is stale. Refresh every copy with: node sdks/contract/sync.mjs
   const maybe = contractAvailable() ? it : it.skip;
   maybe('equals the example blocks of docs/sdk-contract.md', () => {
     const fresh = parseContract(readFileSync(CONTRACT_PATH, 'utf8'));
