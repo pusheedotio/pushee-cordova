@@ -477,3 +477,22 @@ describe('logging', () => {
                 expect(message).not.toContain(f);
     });
 });
+describe('rejected_tags', () => {
+    it('logs the left-out keys as a warning and still resolves with the stored tags', async () => {
+        const r = rig('ios');
+        await r.init();
+        r.server.once(/tags$/, { status: 200, body: { tags: { plan: 'pro' }, rejected_tags: ['level', 7, 'signup'] } });
+        await expect(r.client.setTags({ plan: 'pro', level: 'abc', signup: 'x' })).resolves.toEqual({ plan: 'pro' });
+        const warnings = r.logs.filter((l) => l.level === 'warn').map((l) => l.message);
+        expect(warnings.length).toBe(1);
+        expect(warnings[0]).toContain('level, signup');
+        expect(warnings[0]).not.toContain('abc');
+    });
+    it('ignores a missing or malformed rejected_tags', async () => {
+        const r = rig('ios');
+        await r.init();
+        r.server.once(/tags$/, { status: 200, body: { tags: {}, rejected_tags: 'garbage' } });
+        await expect(r.client.setTags({ plan: 'pro' })).resolves.toEqual({});
+        expect(r.logs.filter((l) => l.level === 'warn').length).toBe(0);
+    });
+});

@@ -1,3 +1,7 @@
+## 1.3.0
+
+* Tags: when the project declared a type for a tag key and a value does not fit it, the server leaves that tag out and lists the key in `rejected_tags`. The plugin now logs those keys as a warning (never the values); `setTags` still resolves with the stored tags.
+
 ## 1.2.2
 
 * Android: the default `FIREBASE_MESSAGING_VERSION` is 26.0.3 (was 26.0.1); apps can still set their own.

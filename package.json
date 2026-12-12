@@ -1,6 +1,6 @@
 {
   "name": "cordova-plugin-pushee",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "description": "Pushee push notifications for Cordova apps on iOS (APNs) and Android (FCM).",
   "license": "MIT",
   "author": "Pixel & Process UG (haftungsbeschränkt)",

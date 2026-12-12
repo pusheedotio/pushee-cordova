@@ -888,6 +888,12 @@ class PusheeClient {
           identityVerified: body.identity_verified === true,
         });
       } else if (op.kind === 'tags') {
+        // A value that does not fit the type the project declared for its key is left out, not
+        // refused; the server lists the keys. Log the keys only, never the values.
+        const rejected = Array.isArray(body.rejected_tags) ? body.rejected_tags.filter((k) => typeof k === 'string') : [];
+        if (rejected.length > 0) {
+          this.log.warn(`Tags left out because the value does not fit the type the project declared: ${rejected.join(', ')}.`);
+        }
         op.resolve(body.tags !== null && typeof body.tags === 'object' ? body.tags : {});
       } else {
         op.resolve();
